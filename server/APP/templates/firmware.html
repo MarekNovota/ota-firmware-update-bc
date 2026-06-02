@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Firmware Upload{% endblock %}
+
+{% block body %}
+<h1 class="page-title">Firmware Upload</h1>
+
+{% if error %}
+  <p style="color: #b00020;"><strong>{{ error }}</strong></p>
+{% endif %}
+{% if message %}
+  <p style="color: #0a7a0a;"><strong>{{ message }}</strong></p>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" action="{{ url_for('firmware') }}">
+  <label for="device_model">Model zariadenia</label><br>
+  <input id="device_model" name="device_model" type="text" value="esp32"><br><br>
+
+  <label for="version">Verzia firmware</label><br>
+  <input id="version" name="version" type="text" placeholder="napr. 1.2.3"><br><br>
+
+  <label for="firmware_file">App firmware (.bin)</label><br>
+  <input id="firmware_file" name="firmware_file" type="file" accept=".bin" required><br><br>
+
+  <label for="flasher_args_file">flasher_args.json (z ESP-IDF build/)</label><br>
+  <input id="flasher_args_file" name="flasher_args_file" type="file" accept=".json" required><br><br>
+
+  <button type="submit">Nahrať firmware</button>
+</form>
+
+<section class="card">
+  <h2>Dostupné verzie</h2>
+
+  {% if releases and releases|length > 0 %}
+    <table class="fw-table">
+      <thead>
+        <tr>
+          <th>Device</th>
+          <th>Verzia</th>
+          <th>Dátum</th>
+          <th>Súbor</th>
+          <th>Akcie</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in releases %}
+          <tr>
+            <td>{{ r.device_model }}</td>
+            <td>
+              {{ r.version }}
+              {% if latest and r.version == latest %}
+                <span class="badge">latest</span>
+              {% endif %}
+            </td>
+            <td>{{ (r.uploaded_at or '')[:10] }}</td>
+            <td>{{ r.filename }}</td>
+            <td>
+               <a class="btn btn-secondary"
+                     href="{{ url_for('download_firmware', device_model=r.device_model, version=r.version, filename=r.filename) }}">
+                    Download
+                  </a>
+
+                  <a class="btn btn-secondary"
+                     href="{{ url_for('firmware_manifest_release', device_model=r.device_model, version=r.version) }}">
+                    OTA manifest
+                  </a>
+
+                  <details style="display:inline-block; margin-left: 8px;">
+                    <summary>Details</summary>
+                    <div style="margin-top: 8px;">
+                      <div><strong>Uploaded at:</strong> <code>{{ r.uploaded_at }}</code></div>
+                      <div><strong>SHA-256:</strong> <code>{{ (r.sha256 or '')[:12] }}…</code></div>
+                      <div><strong>Chip:</strong> <code>{{ r.chip }}</code></div>
+                      <div><strong>App offset:</strong> <code>{{ r.app_offset }}</code></div>
+                      <div><strong>Encrypted:</strong> <code>{{ 'true' if r.app_encrypted else 'false' }}</code></div>
+                    </div>
+              </details>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="hint">Zatiaľ nemáš žiadne nahrané verzie.</p>
+  {% endif %}
+</section>
+
+{% endblock %}

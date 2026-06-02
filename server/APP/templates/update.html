@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Update{% endblock %}
+
+{% block body %}
+<h1 class="page-title">Update</h1>
+
+<section class="card">
+  <h2>Vyber firmware verziu</h2>
+
+  {% if releases and releases|length > 0 %}
+    <table class="fw-table">
+      <thead>
+        <tr>
+          <th>Device</th>
+          <th>Verzia</th>
+          <th>Dátum</th>
+          <th>Súbor</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in releases %}
+          <tr>
+            <td>{{ r.device_model }}</td>
+            <td>{{ r.version }}</td>
+            <td>{{ (r.uploaded_at or '')[:10] }}</td>
+            <td>{{ r.filename }}</td>
+            <td>
+              <a class="btn"
+                 href="{{ url_for('update_release', device_model=r.device_model, version=r.version) }}">
+                Vybrať
+              </a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="hint">Najprv nahraj firmware do sekcie Firmware.</p>
+  {% endif %}
+</section>
+
+{% if selected %}
+<section class="card">
+  <h2>Vybrané</h2>
+        <ul>
+        <li><strong>Device:</strong> {{ selected.device_model }}</li>
+        <li><strong>Verzia:</strong> {{ selected.version }}</li>
+        <li><strong>Súbor:</strong> {{ selected.filename }}</li>
+        <li><strong>Dátum:</strong> {{ selected.uploaded_at }}</li>
+        <li><strong>Offset:</strong> {{ selected.app_offset }}</li>
+        <li><strong>Chip:</strong> {{ selected.chip }}</li>
+                             <li>
+              <strong>OTA manifest:</strong>
+              <code>{{ url_for('firmware_manifest_release', device_model=selected.device_model, version=selected.version, _external=True) }}</code>
+            </li>
+          </ul>
+
+          <h3>OTA režim</h3>
+
+          <form method="post"
+                action="{{ url_for('set_ota_target', device_model=selected.device_model, version=selected.version) }}"
+                style="display: inline-block; margin-right: 8px;">
+            <button type="submit">
+              Nastaviť túto verziu ako OTA cieľ
+            </button>
+          </form>
+
+          <form method="post"
+                action="{{ url_for('clear_ota_target', device_model=selected.device_model) }}"
+                style="display: inline-block;">
+            <button type="submit">
+              Použiť automaticky najnovšiu verziu
+            </button>
+          </form>
+
+
+
+          {% if error %}
+            <p style="color: #b00020;"><strong>{{ error }}</strong></p>
+          {% endif %}
+
+  <h3>Parametre update</h3>
+  <form method="post" action="{{ url_for('update_release', device_model=selected.device_model, version=selected.version) }}">
+    <label for="com_port">COM port</label><br>
+    <input id="com_port" name="com_port" type="text" placeholder="COM3" required>
+
+    <br><br>
+
+
+    <button type="submit">Flash ESP32 (lokálne)</button>
+  </form>
+</section>
+{% endif %}
+
+{% endblock %}
